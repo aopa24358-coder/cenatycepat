@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boletas Generadas</title>
+    <link rel="stylesheet" href="style2.css">
+    <style>
+        .site-header{background:#fff;border-bottom:1px solid #eee}
+        .brand-actions{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+        .brand{display:flex;align-items:center;gap:12px}
+        .logo{width:110px;height:auto}
+        .site-title{margin:0;font-size:22px;color:#333}
+        .back-btn{background:transparent;border:2px solid #00b3b3;color:#00b3b3;padding:8px 12px;border-radius:8px;text-decoration:none}
+        @media (max-width:820px){.brand-actions{flex-direction:column;align-items:flex-start;gap:8px}.logo{width:100px}}
+    </style>
+</head>
+<body>
+
+    <header class="site-header">
+        <div class="container">
+            <div class="brand-actions">
+                <div class="brand">
+                    <img class="logo" src="images/licencias22.png" alt="Logo Licencias BA">
+                    <div>
+                        <h1 class="site-title">LICENCIAS<span style="font-weight:800;color:#0a6f6f">BA</span></h1>
+                        <p class="site-sub" style="margin:2px 0 0 0;color:#666;font-size:13px">Ministerio de Infraestructura y Servicios Públicos</p>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a href="licencias.html" class="back-btn">VOLVER</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page2-container">
+        <main class="page2-main-content">
+            <div class="title-row">
+                <h2>LICENCIAS</h2>
+                <a href="licencias.html" class="volver-button">VOLVER</a>
+            </div>
+            <p class="subtitle">BOLETAS</p>
+
+            <div class="obtain-boleta-section">
+                <span class="icon-check">✓</span>
+                Obtener CENAT y CEPAT
+            </div>
+
+            <!-- Modal de advertencia de pago -->
+            <div id="modal-pago" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+                <div style="background-color: white; border-radius: 8px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); max-width: 400px; text-align: center;">
+                    <h3 style="margin: 0 0 15px 0; color: #d9534f; font-size: 18px;">Pago pendiente</h3>
+                    <p style="margin: 0 0 20px 0; color: #555; font-size: 14px; line-height: 1.6;">
+                        Para descargar las boletas, primero debe completar el pago. Por favor, realice la transferencia y suba el comprobante de pago.
+                    </p>
+                    <button id="cerrar-modal-pago" style="padding: 10px 20px; background-color: #5cb85c; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 14px;">Entendido</button>
+                </div>
+            </div>
+
+            <div class="boletas-info-container">
+                <div id="applicants-list"></div>
+                <div id="boletas-buttons" class="download-buttons-container"></div>
+            </div>
+            <div class="transfer-info" style="font-size: 14px; font-family: Arial, sans-serif;">
+                <p><strong>Por favor, realice el depósito correspondiente de <span id="deposit-amount">$20,000</span> para completar la descarga de las boletas.</strong></p>
+                <p><em>Aguarde 2 a 5 minutos para que el pago sea procesado y luego presione los botones de descarga para obtener sus boletas.</em></p>
+
+                <!-- Aviso importante sobre método de pago -->
+                <div style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 10px; border-radius: 4px; margin: 10px 0;">
+                    <strong>IMPORTANTE:</strong>
+                    <p style="margin:6px 0 0 0;">Por favor <strong>no abone con naranja x</strong> — se están reportando demoras en acreditaciones. Utilice cualquier otra billetera virtual o transferencia bancaria (Cuenta DNI, Banco Provincia, BBVA, Ualá, Brubank, etc.).</p>
+                </div>
+
+                <!-- Botón que revela los datos de pago para billetera virtual -->
+                <button id="pay-wallet-btn" style="display: inline-block; margin: 10px 0; padding: 8px 12px; background:#00C8C8; color:#fff; border:none; border-radius:4px; font-weight:bold;">Pagar con billetera virtual</button>
+
+                <!-- Detalles de pago ocultos hasta que el usuario pulse el botón -->
+                <div id="payment-details" style="display: none; margin-top: 10px;">
+                    <p style="background-color: #eef9f9; border: 1px solid #cde; padding: 10px; border-radius: 4px; margin-bottom: 10px; color:#155;"><strong>Datos para transferencia / alias</strong></p>
+
+                    <!-- Opción 1: BBVA Argentina -->
+                    <p><strong>Nombre:</strong> Alan Robledo</p>
+                    <p><strong>Alias:</strong> consultor.mg.mp</p>
+                    <p><strong>Banco:</strong> MercadoPago</p>
+                    
+                </div>
+            </div>
+            <script>
+            // Leer datos del localStorage y mostrarlos (soporte 1 o 2 personas)
+            (function() {
+                const nombre = localStorage.getItem('licencias_nombre') || '';
+                const documento = localStorage.getItem('licencias_documento') || '';
+                const nombre2 = localStorage.getItem('licencias_nombre2') || '';
+                const documento2 = localStorage.getItem('licencias_documento2') || '';
+                const num = parseInt(localStorage.getItem('licencias_num_people') || '1', 10);
+
+                const applicantsList = document.getElementById('applicants-list');
+                const boletasButtons = document.getElementById('boletas-buttons');
+                const depositAmountEl = document.getElementById('deposit-amount');
+
+                // Limpia contenedores
+                applicantsList.innerHTML = '';
+                boletasButtons.innerHTML = '';
+
+                // Construir lista de solicitantes usando lo que el cliente seleccionó
+                const people = [];
+                // Siempre contamos la primera persona si existe
+                people.push({ name: nombre || 'No ingresado', doc: documento || 'No ingresado' });
+                // Si el cliente indicó 2 personas, añadimos la segunda aunque falten datos
+                if (num === 2) {
+                    people.push({ name: nombre2 || 'No ingresado', doc: documento2 || 'No ingresado' });
+                }
+
+                // Mostrar la lista de solicitantes
+                const ul = document.createElement('ul');
+                ul.style.listStyle = 'none';
+                ul.style.padding = '0';
+                people.forEach((p, i) => {
+                    const li = document.createElement('li');
+                    li.style.marginBottom = '6px';
+                    li.textContent = `${i+1}° Persona: ${p.name} — DNI: ${p.doc}`;
+                    ul.appendChild(li);
+                });
+                applicantsList.appendChild(ul);
+
+                // Determinar monto total y número de boletas basados en la elección del cliente
+                const singleAmount = 20000;
+                const totalPeople = num === 2 ? 2 : 1;
+                const totalAmount = singleAmount * totalPeople;
+                depositAmountEl.textContent = `$${totalAmount.toLocaleString('es-AR')}`;
+
+                // Generar botones: por cada persona 1 CENAT y 1 CEPAT (1 persona -> 2 boletas; 2 personas -> 4 boletas)
+                people.forEach((p, i) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.marginBottom = '8px';
+
+                    const cenat = document.createElement('a');
+                    cenat.href = '#';
+                    cenat.className = 'boleta-button boleta-cenat';
+                    cenat.textContent = `${i+1}° - BOLETA CENAT`;
+                    cenat.style.display = 'inline-block';
+                    cenat.style.marginRight = '8px';
+                    cenat.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        document.getElementById('modal-pago').style.display = 'flex';
+                    });
+                    wrapper.appendChild(cenat);
+
+                    const cepat = document.createElement('a');
+                    cepat.href = '#';
+                    cepat.className = 'boleta-button boleta-cepat';
+                    cepat.textContent = `${i+1}° - BOLETA CEPAT`;
+                    cepat.style.display = 'inline-block';
+                    cepat.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        document.getElementById('modal-pago').style.display = 'flex';
+                    });
+                    wrapper.appendChild(cepat);
+
+                    boletasButtons.appendChild(wrapper);
+                });
+            })();
+
+            // Cerrar modal de pago
+            document.getElementById('cerrar-modal-pago').addEventListener('click', function() {
+                document.getElementById('modal-pago').style.display = 'none';
+            });
+            </script>
+
+            <script>
+                // Redirigir a la página de pago dedicada al pulsar "Pagar con billetera virtual"
+                const payWalletBtn = document.getElementById('pay-wallet-btn');
+                if (payWalletBtn) {
+                    payWalletBtn.addEventListener('click', function() {
+                        window.location.href = 'pago_billetera.html';
+                    });
+                }
+
+                // La subida de comprobante se maneja en pago_billetera.html
+            </script>
+
+            <style>
+                @media (max-width: 768px) {
+                    .lic-info-section {
+                        flex-direction: column !important;
+                        align-items: center !important;
+                        text-align: center !important;
+                    }
+                    .lic-info-section img {
+                        margin-bottom: 15px !important;
+                    }
+                }
+            </style>
+            <div class="lic-info-section" style="background-color: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-top: 20px; display: flex; gap: 20px; align-items: flex-start;">
+                <div style="flex-shrink: 0;">
+                    <img src="images/Alandiaz.webp" alt="Alan Robledo" style="width: 120px; height: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="margin: 0 0 5px 0; color: #333; font-size: 16px;">Alan Robledo</h3>
+                    <p style="margin: 0 0 10px 0; color: #666; font-size: 13px; font-style: italic;">Responsable de Gestión Administrativa</p>
+                    <p style="margin: 0; color: #555; font-size: 13px; line-height: 1.6;">
+                        Colabora como administrador responsable en la acreditación instantánea de boletas CENAT y CEPAT.
+                        Bajo Resolución N°12/2022 del Ministerio, garantizando la validación rápida y segura de todos los trámites.
+                    </p>
+                </div>
+            </div>
+
+            <div class="important-warning">
+                <span class="icon-warning">⚠️</span>
+                <div>
+                    <p><strong>Importante</strong></p>
+                    <p>Si tenés inconvenientes para descargar las boletas o cometiste un error al generar las mismas, deberás ponerte en contacto con tu Centro de Emisión de Licencias.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="page2-footer">
+        LICENCIAS BA
+        <p>Ministerio de Infraestructura y Servicios Públicos | Dirección Provincial de Política y Seguridad Vial | Buenos Aires Provincia</p>
+    </footer>
+</body>
+</html>
