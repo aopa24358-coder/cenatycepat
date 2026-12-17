@@ -6,14 +6,14 @@ Contenido principal:
 - `index.html`, `licencias.html`, `boletas_generadas.html`, `pago_billetera.html`
 - `style1.css`, `style2.css`
 - `images/` (logos y foto de la responsable)
-- `server.py` (servidor local simple, si lo usás)
+- Compatible con GitHub Pages y otros sitios estáticos
 
 Cómo probar localmente (Python):
 
 ```powershell
 # desde la carpeta del proyecto
-python server.py
-# abrir http://localhost:8000/ (o la URL que use server.py)
+python -m http.server 8000
+# abrir http://localhost:8000/
 ```
 
 Subir este proyecto a GitHub (Windows PowerShell):
